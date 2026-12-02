@@ -53,6 +53,7 @@ import {
 import { theme } from "../../../../styles/theme.js";
 import { supabase } from "../../../../lib/supabase.ts";
 import { useIsAdmin } from "../../../../hooks/admin/useIsAdmin.js";
+import { SUSPENSIONS_TO_SERVE } from "../../../../constants/const";
 
 // The two dialogs double as edit forms, so their initial values live in a
 // factory instead of an inline literal: the same shape is needed when opening
@@ -88,6 +89,8 @@ const EnhancedDisciplineModal = ({
   isMobile,
   selectedSeason,
   onDataUpdate,
+  initialTab = 0,
+  suspensionProgress = {},
 }) => {
   const [activeTab, setActiveTab] = useState(0);
   const [players, setPlayers] = useState([]);
@@ -125,7 +128,7 @@ const EnhancedDisciplineModal = ({
       setPlayers([]);
       setSuspensions([]);
       setPlayerYellowCardDetails({});
-      setActiveTab(0);
+      setActiveTab(initialTab);
 
       fetchPunishmentTypes();
       fetchPlayers();
@@ -1093,6 +1096,42 @@ const EnhancedDisciplineModal = ({
                           size="small"
                           sx={{ fontWeight: 600, borderRadius: "8px" }}
                         />
+                        {isAdmin &&
+                          suspension.active &&
+                          suspensionProgress[suspension.id] && (
+                            <Tooltip
+                              title={SUSPENSIONS_TO_SERVE.PROGRESS_TOOLTIP}
+                            >
+                              <Box
+                                sx={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  flexWrap: "wrap",
+                                  gap: 0.5,
+                                  mt: 0.5,
+                                }}
+                              >
+                                <Typography
+                                  variant="caption"
+                                  sx={{ whiteSpace: "nowrap" }}
+                                >
+                                  {SUSPENSIONS_TO_SERVE.PROGRESS(
+                                    suspensionProgress[suspension.id].played,
+                                    suspensionProgress[suspension.id].required
+                                  )}
+                                </Typography>
+                                {suspensionProgress[suspension.id].due && (
+                                  <Chip
+                                    icon={<Warning />}
+                                    label={SUSPENSIONS_TO_SERVE.DUE_CHIP}
+                                    color="warning"
+                                    size="small"
+                                    sx={{ fontWeight: 600, borderRadius: "8px" }}
+                                  />
+                                )}
+                              </Box>
+                            </Tooltip>
+                          )}
                       </TableCell>
                       {isAdmin && (
                         <TableCell>
