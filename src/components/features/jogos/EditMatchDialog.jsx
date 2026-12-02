@@ -15,15 +15,10 @@ import {
   Tabs,
   Tab,
   Avatar,
-  List,
-  ListItem,
-  ListItemAvatar,
-  ListItemText,
   Select,
   MenuItem,
   FormControl,
   InputLabel,
-  Chip,
   ToggleButton,
   useMediaQuery,
 } from "@mui/material";
@@ -35,15 +30,16 @@ import {
   Shield,
   Add,
   Remove,
-  Delete,
 } from "@mui/icons-material";
 import dayjs from "dayjs";
 import { supabase } from "../../../lib/supabase";
 import { theme } from "../../../styles/theme.js";
 import CardIcon from "./CardIcon";
+import { TeamEventsColumn } from "./TeamEventsColumn";
 import { formatMatchTime } from "../../../utils/matchTime";
 import {
   countGoalsFromEvents,
+  groupEventsByPlayer,
   scoreMismatchesEvents,
 } from "../../../utils/matchGoals";
 import { MATCH_EDITOR } from "../../../constants/const";
@@ -394,6 +390,12 @@ const EditMatchDialog = ({
     : null;
 
   const eventGoals = countGoalsFromEvents(matchEvents, getPlayerTeam);
+  const homeEventGroups = groupEventsByPlayer(
+    matchEvents.filter((event) => getPlayerTeam(event.player_id) === "home")
+  );
+  const awayEventGroups = groupEventsByPlayer(
+    matchEvents.filter((event) => getPlayerTeam(event.player_id) === "away")
+  );
   const showScoreMismatch = scoreMismatchesEvents(
     { home: formData.home_goals, away: formData.away_goals },
     eventGoals
@@ -403,7 +405,9 @@ const EditMatchDialog = ({
     <Dialog
       open={open}
       onClose={onClose}
-      maxWidth="md"
+      // The events tab sits the two teams' columns either side of the form,
+      // which needs more room than the result tab.
+      maxWidth={activeTab === 1 ? "lg" : "md"}
       fullWidth
       fullScreen={isMobile}
       PaperProps={{
@@ -628,12 +632,51 @@ const EditMatchDialog = ({
 
         {/* Tab 1: Match Events */}
         {activeTab === 1 && (
-          <Box>
+          <Box
+            sx={{
+              display: "grid",
+              gap: 2,
+              alignItems: "start",
+              gridTemplateColumns: {
+                xs: "minmax(0, 1fr) minmax(0, 1fr)",
+                md: "minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr)",
+              },
+              gridTemplateAreas: {
+                xs: '"form form" "home away"',
+                md: '"home form away"',
+              },
+            }}
+          >
+            <Box sx={{ gridArea: "home" }}>
+              <TeamEventsColumn
+                teamName={matchDetails.home_team.short_name}
+                groups={homeEventGroups}
+                eventGoals={eventGoals.home}
+                scoreGoals={formData.home_goals}
+                eventTypes={eventTypes}
+                renderIcon={renderEventIcon}
+                onDeleteOne={handleDeleteEvent}
+                accentColor={theme.colors.primary[200]}
+              />
+            </Box>
+            <Box sx={{ gridArea: "away" }}>
+              <TeamEventsColumn
+                teamName={matchDetails.away_team.short_name}
+                groups={awayEventGroups}
+                eventGoals={eventGoals.away}
+                scoreGoals={formData.away_goals}
+                eventTypes={eventTypes}
+                renderIcon={renderEventIcon}
+                onDeleteOne={handleDeleteEvent}
+                accentColor={theme.colors.accent[200]}
+              />
+            </Box>
+
             {/* Add New Event Section */}
             <Box
               sx={{
+                gridArea: "form",
                 p: 2,
-                mb: 3,
                 backgroundColor: theme.colors.background.tertiary,
                 borderRadius: "12px",
               }}
@@ -829,114 +872,6 @@ const EditMatchDialog = ({
                 </Grid>
               </Grid>
             </Box>
-
-            {/* Existing Events List */}
-            <Typography
-              variant="subtitle1"
-              fontWeight="bold"
-              color={theme.colors.primary[600]}
-              gutterBottom
-            >
-              Eventos do Jogo ({matchEvents.length})
-            </Typography>
-
-            {matchEvents.length === 0 ? (
-              <Box
-                sx={{
-                  p: 4,
-                  textAlign: "center",
-                  backgroundColor: theme.colors.background.tertiary,
-                  borderRadius: "12px",
-                }}
-              >
-                <Typography variant="body2" color={theme.colors.text.secondary}>
-                  Nenhum evento registado
-                </Typography>
-              </Box>
-            ) : (
-              <List
-                sx={{
-                  maxHeight: isMobile ? "300px" : "400px",
-                  overflow: "auto",
-                }}
-              >
-                {matchEvents.map((event) => {
-                  const eventInfo = eventTypes[event.event_type];
-                  const playerTeam = getPlayerTeam(event.player_id);
-
-                  return (
-                    <ListItem
-                      key={event.id}
-                      sx={{
-                        mb: 1,
-                        backgroundColor: theme.colors.background.tertiary,
-                        borderRadius: "12px",
-                        border: `2px solid ${
-                          playerTeam === "home"
-                            ? theme.colors.primary[200]
-                            : theme.colors.accent[200]
-                        }`,
-                      }}
-                      secondaryAction={
-                        <IconButton
-                          edge="end"
-                          onClick={() => handleDeleteEvent(event.id)}
-                          sx={{ color: theme.colors.error[500] }}
-                        >
-                          <Delete />
-                        </IconButton>
-                      }
-                    >
-                      <ListItemAvatar>
-                        <Avatar src={event.players?.photo_url} />
-                      </ListItemAvatar>
-                      <ListItemText
-                        primary={
-                          <Box
-                            display="flex"
-                            alignItems="center"
-                            gap={1}
-                            flexWrap="wrap"
-                          >
-                            <Typography variant="body1" fontWeight="600">
-                              {event.players?.name || "Jogador Desconhecido"}
-                            </Typography>
-                            <Chip
-                              label={eventInfo?.label}
-                              size="small"
-                              sx={{
-                                backgroundColor: eventInfo?.color,
-                                color: "white",
-                                fontWeight: 600,
-                                fontSize: "11px",
-                              }}
-                            />
-                            {event.minute && (
-                              <Chip
-                                label={`${event.minute}'`}
-                                size="small"
-                                variant="outlined"
-                                sx={{ fontSize: "11px" }}
-                              />
-                            )}
-                          </Box>
-                        }
-                        secondary={
-                          <Typography
-                            variant="caption"
-                            color={theme.colors.text.secondary}
-                          >
-                            {playerTeam === "home"
-                              ? matchDetails.home_team.short_name
-                              : matchDetails.away_team.short_name}
-                          </Typography>
-                        }
-                      />
-                    </ListItem>
-                  );
-                })}
-              </List>
-            )}
           </Box>
         )}
 
