@@ -1,5 +1,5 @@
 ---
-name: ship
+name: pr
 description: Create a branch, commit and pull request for Liga Veteranos do Sado following CONTRIBUTING.md (branch naming, Conventional Commits, PR template). Use when the user says "commit", "open a PR", "ship this", "cria o PR".
 ---
 

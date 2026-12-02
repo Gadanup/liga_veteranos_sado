@@ -3,7 +3,7 @@
 Public site + light admin for the Setúbal veterans football league. Small team, PRs into `main`.
 ## Docs — one source of truth for status
 
-- **`docs/ROADMAP.md` is the ONLY status tracker** (NOW / NEXT / Blocked / LATER / DONE). "What's next?" is always answered there — use the `/next` skill. The PR that finishes an item moves it to DONE in the same PR (`/ship` does it). Never track status anywhere else.
+- **`docs/ROADMAP.md` is the ONLY status tracker** (NOW / NEXT / Blocked / LATER / DONE). "What's next?" is always answered there — use the `/next` skill. The PR that finishes an item moves it to DONE in the same PR (`/pr` does it). Never track status anywhere else.
 - `docs/README.md` = map of the docs. `docs/backlog.md` = details of each item (IDs `B1`, `M3`, `N2`…), **no status**. `docs/reference/` = how/why: `app-overview.md` (read before non-trivial work), `design-direction.md`, `screen-specs.md`, `data-entry.md`. `docs/archive/` = superseded, don't work from it. `docs/db/` = SQL scripts.
 - Step IDs (`1.2.1`, `2.2.1`…) are used in branch names; they are listed in ROADMAP → LATER.
 
@@ -19,7 +19,7 @@ The global CLAUDE.md describes a Vite + React Router + TS template. **This app i
 
 ## Git & PRs
 
-- Follow `CONTRIBUTING.md`: branches `<type>/<plan-step>-<desc>` from latest `origin/main`, Conventional Commits `<type>(<scope>): <subject>`, PR body from `.github/pull_request_template.md`, squash merge. Use the `/ship` skill. Never push to `main`.
+- Follow `CONTRIBUTING.md`: branches `<type>/<plan-step>-<desc>` from latest `origin/main`, Conventional Commits `<type>(<scope>): <subject>`, PR body from `.github/pull_request_template.md`, squash merge. Use the `/pr` skill (renamed from `/ship`, which is now a built-in Claude Code command). Never push to `main`.
 
 ## Commands
 

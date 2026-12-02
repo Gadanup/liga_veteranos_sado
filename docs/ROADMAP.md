@@ -5,7 +5,7 @@
 > **How to use it**
 > 1. Look at **NOW** — pick the item with your name (or claim a free one by writing your name).
 > 2. Details of any item → follow its ID to [`backlog.md`](backlog.md) (problems, evidence, fixes) or the step to the reference docs.
-> 3. The PR that finishes an item **moves it to DONE in the same PR** (the `/ship` skill does this).
+> 3. The PR that finishes an item **moves it to DONE in the same PR** (the `/pr` skill does this).
 > 4. NOW holds **max 2 items per person**. When yours is done, pull the top of NEXT up.
 > 5. Lost? Run **`/next`** in Claude Code — it reads this file, checks git, and tells you what's next.
 
@@ -26,9 +26,17 @@ Doc map: [`README.md`](README.md) · backlog: [`backlog.md`](backlog.md) · refe
 ## ⏭️ NEXT (in order)
 
 1. **Backup routine setup** — someone runs `npx supabase link --project-ref dmsocybvdzdzafpemybt` once; then first `supabase/schema.sql` (git) + data dump (private folder). Replaces the staging project (see Decisions). — *owner: Claudio*
-2. **Phase 0 leftovers — queries**: match page loads every player of every season (B4); one suspensions query per calendar page instead of per card (P7 + N7). Step 0.2.5. *(B5 closed in #154.)*
-3. **Server layout + metadata** (N2 → step 1.3.2 brought forward): page titles and WhatsApp link previews. Needs Q5 (OG image).
-4. **Phase 1 tooling**: Vitest (1.2.1) → React Query (1.2.2) → `useSelectedSeason` (1.2.3) → constants (1.2.4) → domain utils with tests (1.2.5).
+2. **Saturday match entry**: make the weekly ficha → result → events → suspensions loop shorter (details: [`reference/data-entry.md`](reference/data-entry.md) E13–E17, [`backlog.md`](backlog.md) B6). One PR each, in this order. Suspensions and castigos stay manual (Q10). — *owner: Claudio*
+   1. B6: warning when the goal events don't match the score (step 3.5.1)
+   2. E16: "por cumprir" warning on active suspensions whose games have been played (step 3.7.1)
+   3. E14: several goals for one player in one click (step 3.5.1)
+   4. E17: "Motivo" / description templates for suspensions and castigos (step 3.7.1)
+   5. E13: events listed per team, Casa left / Fora right (step 3.5.1)
+   6. E15: upload the ficha to Supabase Storage and show it in the editor (steps 2.3.1 + 3.5.1). DB change (bucket + policies): backup first.
+   - *Parked:* E12, suspension suggestions after saving events. Revisit once E16/E17 are in use.
+3. **Phase 0 leftovers — queries**: match page loads every player of every season (B4); one suspensions query per calendar page instead of per card (P7 + N7). Step 0.2.5. *(B5 closed in #154.)*
+4. **Server layout + metadata** (N2 → step 1.3.2 brought forward): page titles and WhatsApp link previews. Needs Q5 (OG image).
+5. **Phase 1 tooling**: Vitest (1.2.1) → React Query (1.2.2) → `useSelectedSeason` (1.2.3) → constants (1.2.4) → domain utils with tests (1.2.5).
 
 ---
 
@@ -38,7 +46,7 @@ Doc map: [`README.md`](README.md) · backlog: [`backlog.md`](backlog.md) · refe
 |---|---|---|
 | Q5 — Is there a 1200×630 league image for link previews? | N2 | Claudio |
 
-*Answered:* Q6 dropped — consent for the photos is the clubs' responsibility, not the site's; photos are shown so people can see who they are playing (N3). · Q1 double yellow counts as a red, 20 pts, current season onwards (B16) · Q2 yes, the Supertaça counts — cards already did, `matches_played` did not (N5) · Q3 yes, cup yellows count (regulation, Discipline art. 1: "no jogo seguinte (taça ou liga)") (B7) · Q4 domain = `https://liga-veteranos-sado.vercel.app` · Q7 public sign-ups are off (done in 0.1.2).
+*Answered:* Q10 (2026-12-02) suspensions and "Jogo Castigo" stay manual for now; `06_discipline_rules.sql` Part 2 is not run (it also needs fixing first, see [`backlog.md`](backlog.md) Q10). Part 1 (falta de comparência 200 → 50) is still to be decided on its own. · Q6 dropped — consent for the photos is the clubs' responsibility, not the site's; photos are shown so people can see who they are playing (N3). · Q1 double yellow counts as a red, 20 pts, current season onwards (B16) · Q2 yes, the Supertaça counts — cards already did, `matches_played` did not (N5) · Q3 yes, cup yellows count (regulation, Discipline art. 1: "no jogo seguinte (taça ou liga)") (B7) · Q4 domain = `https://liga-veteranos-sado.vercel.app` · Q7 public sign-ups are off (done in 0.1.2).
 
 ---
 

@@ -21,5 +21,5 @@ Outside `docs/`: [`../CONTRIBUTING.md`](../CONTRIBUTING.md) (branches, commits, 
 
 1. `ROADMAP.md` → NOW → take your item (max 2 per person).
 2. Details from `backlog.md` / `reference/`.
-3. Branch + PR per [`CONTRIBUTING.md`](../CONTRIBUTING.md) — Claude: `/ship`.
+3. Branch + PR per [`CONTRIBUTING.md`](../CONTRIBUTING.md) — Claude: `/pr`.
 4. The same PR moves the item to **DONE** in `ROADMAP.md`. When NOW is empty, pull from NEXT.
