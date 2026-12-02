@@ -75,3 +75,26 @@ export const fetchPlayedMatchesSince = async (fromDate) => {
   if (error) throw error;
   return data ?? [];
 };
+
+/**
+ * A team's matches with a result in a season, newest first, with what a
+ * discipline text needs: competition, round and both team names.
+ */
+export const fetchTeamPlayedMatches = async (teamId, seasonId) => {
+  const { data, error } = await supabase
+    .from("matches")
+    .select(
+      `id, match_date, competition_type, week, round, group_name,
+       home_team_id, away_team_id, home_goals, away_goals,
+       home_team:teams!matches_home_team_id_fkey (short_name),
+       away_team:teams!matches_away_team_id_fkey (short_name)`
+    )
+    .eq("season", seasonId)
+    .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+    .not("home_goals", "is", null)
+    .not("away_goals", "is", null)
+    .order("match_date", { ascending: false });
+
+  if (error) throw error;
+  return data ?? [];
+};

@@ -33,6 +33,8 @@ import {
   FormHelperText,
   Avatar,
   Tooltip,
+  Checkbox,
+  FormControlLabel,
 } from "@mui/material";
 import {
   Close,
@@ -53,7 +55,19 @@ import {
 import { theme } from "../../../../styles/theme.js";
 import { supabase } from "../../../../lib/supabase.ts";
 import { useIsAdmin } from "../../../../hooks/admin/useIsAdmin.js";
-import { SUSPENSIONS_TO_SERVE } from "../../../../constants/const";
+import { fetchTeamPlayedMatches } from "../../../../api/suspensions";
+import {
+  DISCIPLINE_TEMPLATES,
+  SUSPENSION_KINDS,
+  SUSPENSIONS_TO_SERVE,
+} from "../../../../constants/const";
+import {
+  DEFAULT_GAMES_BY_KIND,
+  PUNISHMENT_TYPE_SUSPENSION_GAMES,
+  buildPunishmentDescription,
+  buildSuspensionReason,
+  matchOptionLabel,
+} from "../../../../utils/disciplineTemplates";
 
 // The two dialogs double as edit forms, so their initial values live in a
 // factory instead of an inline literal: the same shape is needed when opening
@@ -65,6 +79,10 @@ const emptySuspension = () => ({
   matches_suspended: 1,
   reason: "",
   active: true,
+  // Only used to write the text: suspensions has no kind or match column.
+  kind: "",
+  match_id: null,
+  create_castigo: true,
 });
 
 const emptyPunishment = () => ({
@@ -96,6 +114,12 @@ const EnhancedDisciplineModal = ({
   const [players, setPlayers] = useState([]);
   const [suspensions, setSuspensions] = useState([]);
   const [punishmentTypes, setPunishmentTypes] = useState([]);
+  const [teamMatches, setTeamMatches] = useState([]);
+  // The last text each form wrote by itself. While the field still holds it
+  // (or is empty), changing the player, match or games rewrites it; once the
+  // admin edits it by hand, it is left alone.
+  const [lastSuspensionText, setLastSuspensionText] = useState("");
+  const [lastPunishmentText, setLastPunishmentText] = useState("");
   const [playerYellowCardDetails, setPlayerYellowCardDetails] = useState({});
   const [snackbar, setSnackbar] = useState({
     open: false,
@@ -132,6 +156,10 @@ const EnhancedDisciplineModal = ({
 
       fetchPunishmentTypes();
       fetchPlayers();
+      setTeamMatches([]);
+      fetchTeamPlayedMatches(currentTeam.team_id, selectedSeason)
+        .then(setTeamMatches)
+        .catch((error) => console.error("Error fetching team matches:", error));
     }
   }, [open, currentTeam?.team_id, selectedSeason]);
 
@@ -353,13 +381,16 @@ const EnhancedDisciplineModal = ({
 
   const openAddSuspension = () => {
     setEditingSuspensionId(null);
+    setLastSuspensionText("");
     setNewSuspension(emptySuspension());
     setSuspensionDialog(true);
   };
 
   const openEditSuspension = (suspension) => {
     setEditingSuspensionId(suspension.id);
+    setLastSuspensionText("");
     setNewSuspension({
+      ...emptySuspension(),
       player_id: suspension.player_id,
       player_name: suspension.player_name || "",
       suspension_date: suspension.suspension_date,
@@ -378,12 +409,14 @@ const EnhancedDisciplineModal = ({
 
   const openAddPunishment = () => {
     setEditingPunishmentId(null);
+    setLastPunishmentText("");
     setNewPunishment(emptyPunishment());
     setPunishmentDialog(true);
   };
 
   const openEditPunishment = (event) => {
     setEditingPunishmentId(event.team_punishment_id);
+    setLastPunishmentText("");
     setNewPunishment({
       punishment_type_id: event.punishment_type_id ?? "",
       event_date: event.event_date || new Date().toISOString().split("T")[0],
@@ -391,8 +424,6 @@ const EnhancedDisciplineModal = ({
       quantity: event.quantity ?? 1,
       player_id: event.player_id || null,
       player_name: event.player?.name || "",
-      // No field in the dialog edits the match, so carry the existing value
-      // through instead of writing null back over it.
       match_id: event.match_id || null,
     });
     setPunishmentDialog(true);
@@ -402,6 +433,92 @@ const EnhancedDisciplineModal = ({
     setPunishmentDialog(false);
     setEditingPunishmentId(null);
     setNewPunishment(emptyPunishment());
+  };
+
+  const suspensionTextFor = (suspension) =>
+    buildSuspensionReason({
+      kind: suspension.kind,
+      playerName: suspension.player_name,
+      yellowCards: players.find((p) => p.id === suspension.player_id)
+        ?.yellow_cards,
+      match: teamMatches.find((m) => m.id === suspension.match_id),
+      teamId: currentTeam?.team_id,
+      games: suspension.matches_suspended,
+    });
+
+  const updateSuspension = (changes) => {
+    const next = { ...newSuspension, ...changes };
+    const generated = suspensionTextFor(next);
+    const untouched =
+      newSuspension.reason === "" || newSuspension.reason === lastSuspensionText;
+    if (generated && untouched) {
+      next.reason = generated;
+      setLastSuspensionText(generated);
+    }
+    setNewSuspension(next);
+  };
+
+  const handleSuspensionKindChange = (kind) =>
+    updateSuspension({
+      kind,
+      ...(!editingSuspensionId && DEFAULT_GAMES_BY_KIND[kind]
+        ? { matches_suspended: DEFAULT_GAMES_BY_KIND[kind] }
+        : {}),
+    });
+
+  const handleSuspensionMatchChange = (matchId) => {
+    const match = teamMatches.find((m) => m.id === matchId);
+    updateSuspension({
+      match_id: match ? match.id : null,
+      ...(match
+        ? { suspension_date: String(match.match_date).slice(0, 10) }
+        : {}),
+    });
+  };
+
+  const resetSuspensionText = () => {
+    const generated = suspensionTextFor(newSuspension);
+    setLastSuspensionText(generated);
+    setNewSuspension({ ...newSuspension, reason: generated });
+  };
+
+  const punishmentTextFor = (punishment) =>
+    buildPunishmentDescription({
+      type: punishmentTypes.find(
+        (t) => t.punishment_type_id === punishment.punishment_type_id
+      ),
+      teamName: currentTeam?.teams?.short_name,
+      playerName: punishment.player_name,
+      match: teamMatches.find((m) => m.id === punishment.match_id),
+      teamId: currentTeam?.team_id,
+      quantity: punishment.quantity,
+    });
+
+  const updatePunishment = (changes) => {
+    const next = { ...newPunishment, ...changes };
+    const generated = punishmentTextFor(next);
+    const untouched =
+      newPunishment.description === "" ||
+      newPunishment.description === lastPunishmentText;
+    if (generated && untouched) {
+      next.description = generated;
+      setLastPunishmentText(generated);
+    }
+    setNewPunishment(next);
+  };
+
+  const handlePunishmentMatchChange = (matchId) => {
+    const match = teamMatches.find((m) => m.id === matchId);
+    updatePunishment({
+      match_id: match ? match.id : null,
+      ...(match ? { event_date: String(match.match_date).slice(0, 10) } : {}),
+    });
+  };
+
+  const resetPunishmentText = () => {
+    const generated = punishmentTextFor(newPunishment);
+    setLastPunishmentText(generated);
+    setNewPunishment({ ...newPunishment, description: generated });
   };
 
   const handleSaveSuspension = async () => {
@@ -434,12 +551,38 @@ const EnhancedDisciplineModal = ({
 
       if (error) throw error;
 
-      showSnackbar(
-        isEdit
-          ? "Suspensão atualizada com sucesso!"
-          : "Suspensão adicionada com sucesso!",
-        "success"
-      );
+      // Two separate inserts: if this second one fails the suspension above
+      // stays, and the admin is told to add the castigo by hand.
+      let castigoFailed = false;
+      if (!isEdit && newSuspension.create_castigo) {
+        const { error: castigoError } = await supabase
+          .from("team_punishments")
+          .insert({
+            punishment_type_id: PUNISHMENT_TYPE_SUSPENSION_GAMES,
+            event_date: values.suspension_date,
+            description: values.reason,
+            quantity: values.matches_suspended,
+            player_id: values.player_id,
+            match_id: newSuspension.match_id || null,
+            team_id: currentTeam.team_id,
+            season: selectedSeason,
+          });
+        if (castigoError) {
+          console.error("Error saving castigo:", castigoError);
+          castigoFailed = true;
+        }
+      }
+
+      if (castigoFailed) {
+        showSnackbar(DISCIPLINE_TEMPLATES.CASTIGO_FAILED, "warning");
+      } else {
+        showSnackbar(
+          isEdit
+            ? "Suspensão atualizada com sucesso!"
+            : "Suspensão adicionada com sucesso!",
+          "success"
+        );
+      }
       closeSuspensionDialog();
       fetchSuspensions();
       if (onDataUpdate) onDataUpdate();
@@ -937,6 +1080,43 @@ const EnhancedDisciplineModal = ({
       </Box>
     );
   };
+
+  const renderMatchPicker = (matchId, onChange) => (
+    <FormControl fullWidth>
+      <InputLabel>{DISCIPLINE_TEMPLATES.MATCH_LABEL}</InputLabel>
+      <Select
+        value={matchId ?? ""}
+        label={DISCIPLINE_TEMPLATES.MATCH_LABEL}
+        onChange={(e) => onChange(e.target.value)}
+        sx={{ borderRadius: "12px" }}
+      >
+        <MenuItem value="">{DISCIPLINE_TEMPLATES.NO_MATCH}</MenuItem>
+        {teamMatches.map((match) => (
+          <MenuItem key={match.id} value={match.id}>
+            {matchOptionLabel(match, currentTeam?.team_id)}
+          </MenuItem>
+        ))}
+      </Select>
+      <FormHelperText>{DISCIPLINE_TEMPLATES.MATCH_HELPER}</FormHelperText>
+    </FormControl>
+  );
+
+  const renderResetTextButton = (show, onClick) =>
+    show && (
+      <Button
+        size="small"
+        onClick={onClick}
+        sx={{
+          alignSelf: "flex-start",
+          textTransform: "none",
+          fontWeight: 600,
+          minHeight: 44,
+          mt: -2,
+        }}
+      >
+        {DISCIPLINE_TEMPLATES.RESET_TEXT}
+      </Button>
+    );
 
   const renderSuspensionsTab = () => {
     return (
@@ -1953,8 +2133,7 @@ const EnhancedDisciplineModal = ({
               }
               isOptionEqualToValue={(option, value) => option.id === value.id}
               onChange={(e, value) =>
-                setNewSuspension({
-                  ...newSuspension,
+                updateSuspension({
                   player_id: value?.id ?? null,
                   player_name: value?.name ?? "",
                 })
@@ -1996,6 +2175,25 @@ const EnhancedDisciplineModal = ({
                 />
               )}
             />
+            <FormControl fullWidth>
+              <InputLabel>{DISCIPLINE_TEMPLATES.KIND_LABEL}</InputLabel>
+              <Select
+                value={newSuspension.kind}
+                label={DISCIPLINE_TEMPLATES.KIND_LABEL}
+                onChange={(e) => handleSuspensionKindChange(e.target.value)}
+                sx={{ borderRadius: "12px" }}
+              >
+                {Object.values(SUSPENSION_KINDS).map((kind) => (
+                  <MenuItem key={kind} value={kind}>
+                    {DISCIPLINE_TEMPLATES.KINDS[kind]}
+                  </MenuItem>
+                ))}
+              </Select>
+            </FormControl>
+            {renderMatchPicker(
+              newSuspension.match_id,
+              handleSuspensionMatchChange
+            )}
             <TextField
               label="Data da Suspensão"
               type="date"
@@ -2019,8 +2217,7 @@ const EnhancedDisciplineModal = ({
               type="number"
               value={newSuspension.matches_suspended}
               onChange={(e) =>
-                setNewSuspension({
-                  ...newSuspension,
+                updateSuspension({
                   matches_suspended: parseInt(e.target.value),
                 })
               }
@@ -2048,6 +2245,28 @@ const EnhancedDisciplineModal = ({
                 },
               }}
             />
+            {renderResetTextButton(
+              Boolean(suspensionTextFor(newSuspension)) &&
+                newSuspension.reason !== suspensionTextFor(newSuspension),
+              resetSuspensionText
+            )}
+            {!editingSuspensionId && (
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={newSuspension.create_castigo}
+                    onChange={(e) =>
+                      setNewSuspension({
+                        ...newSuspension,
+                        create_castigo: e.target.checked,
+                      })
+                    }
+                  />
+                }
+                label={DISCIPLINE_TEMPLATES.ALSO_CREATE_CASTIGO}
+                sx={{ minHeight: 44 }}
+              />
+            )}
             {editingSuspensionId && (
               <FormControl fullWidth>
                 <InputLabel>Estado</InputLabel>
@@ -2149,10 +2368,7 @@ const EnhancedDisciplineModal = ({
               <Select
                 value={newPunishment.punishment_type_id}
                 onChange={(e) =>
-                  setNewPunishment({
-                    ...newPunishment,
-                    punishment_type_id: e.target.value,
-                  })
+                  updatePunishment({ punishment_type_id: e.target.value })
                 }
                 label="Tipo de Castigo"
                 sx={{
@@ -2169,6 +2385,10 @@ const EnhancedDisciplineModal = ({
                 ))}
               </Select>
             </FormControl>
+            {renderMatchPicker(
+              newPunishment.match_id,
+              handlePunishmentMatchChange
+            )}
             <TextField
               label="Data do Evento"
               type="date"
@@ -2205,15 +2425,17 @@ const EnhancedDisciplineModal = ({
                 },
               }}
             />
+            {renderResetTextButton(
+              Boolean(punishmentTextFor(newPunishment)) &&
+                newPunishment.description !== punishmentTextFor(newPunishment),
+              resetPunishmentText
+            )}
             <TextField
               label="Quantidade"
               type="number"
               value={newPunishment.quantity}
               onChange={(e) =>
-                setNewPunishment({
-                  ...newPunishment,
-                  quantity: parseInt(e.target.value),
-                })
+                updatePunishment({ quantity: parseInt(e.target.value) })
               }
               helperText="Caso haja vários jogos de suspensão ou múltiplas ocorrências"
               inputProps={{ min: 1 }}
@@ -2239,8 +2461,7 @@ const EnhancedDisciplineModal = ({
                 }
                 isOptionEqualToValue={(option, value) => option.id === value.id}
                 onChange={(e, value) =>
-                  setNewPunishment({
-                    ...newPunishment,
+                  updatePunishment({
                     player_id: value?.id || null,
                     player_name: value?.name || "",
                   })
