@@ -1,7 +1,7 @@
 # Contributing — Liga Veteranos do Sado
 
 Conventions for branches, commits and pull requests, so the history of `main` reads like a changelog.
-Applies to everyone (and to Claude — see `.claude/skills/ship/`).
+Applies to everyone (and to Claude — see `.claude/skills/pr/`).
 
 ---
 

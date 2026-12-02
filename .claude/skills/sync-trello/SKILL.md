@@ -38,7 +38,7 @@ description: Create or re-sync the Liga Veteranos do Sado Trello board as a READ
 
 | Source in ROADMAP.md | List | Title | Description | Labels |
 |---|---|---|---|---|
-| Leia-me (fixed) | `ℹ️ Leia-me` | `📌 Fonte da verdade: docs/ROADMAP.md` | How the flow works (ROADMAP NOW/NEXT/DONE, `/next`, `/ship`, PR moves item to DONE) + link `https://github.com/Gadanup/liga_veteranos_sado/blob/main/docs/ROADMAP.md` | — |
+| Leia-me (fixed) | `ℹ️ Leia-me` | `📌 Fonte da verdade: docs/ROADMAP.md` | How the flow works (ROADMAP NOW/NEXT/DONE, `/next`, `/pr`, PR moves item to DONE) + link `https://github.com/Gadanup/liga_veteranos_sado/blob/main/docs/ROADMAP.md` | — |
 | NOW rows | `🔥 Agora` | item text, prefixed by its backlog IDs if any | row details + full backlog card(s) text for each ID + GitHub links | owner, severity, area |
 | NEXT items (numbered) | `⏭️ A seguir` | `N. <short title>` (keep order via position) | item text + backlog card text for each ID mentioned | owner if given, else `Livre` |
 | Blocked table | `❓ Bloqueado` | `[Qn] <question>` | question + "Bloqueia: …" + who answers | — |

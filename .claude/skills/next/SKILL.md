@@ -22,7 +22,7 @@ description: Tell the user what to work on next in Liga Veteranos do Sado — re
 - NOW has more than 2 items for one person, or an item with no owner.
 - A Blocked question that was answered in the conversation or in a merged PR.
 
-If there is drift, offer a small `docs(roadmap): …` PR (via `/ship`) that fixes ROADMAP.md.
+If there is drift, offer a small `docs(roadmap): …` PR (via `/pr`) that fixes ROADMAP.md.
 
 ## 3. Answer — short, in this shape
 ```
