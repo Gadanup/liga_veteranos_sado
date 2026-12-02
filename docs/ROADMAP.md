@@ -81,7 +81,7 @@ Step IDs are used in branch names (`<type>/<step>-<desc>`). Item IDs (B1, M3…)
 
 | Date | What | PR / ref |
 |---|---|---|
-| 2026-12-02 | Editor de jogo: vários golos do mesmo jogador num só clique — contador −/+ (1 a 9) ao escolher "Golo", gravados num único insert (todos ou nenhum); sem minuto quando são vários; botão bloqueado enquanto grava. E14, step 3.5.1 | #190 |
+| 2026-12-02 | Editor de jogo: vários golos do mesmo jogador num só clique — contador −/+ (1 a 9) ao escolher "Golo", gravados num único insert (todos ou nenhum); botão bloqueado enquanto grava. Campo do minuto removido (nunca usado: 0 de 4295 eventos). E14, step 3.5.1 | #190 |
 | 2026-12-02 | Disciplina (admin): cada suspensão ativa mostra "x/y jogos" (jogos da equipa com resultado, qualquer competição, depois da data da suspensão) e "Por cumprir" quando já estão todos jogados; aviso no topo da página com essas suspensões, que abre a equipa no separador Suspensões. Só avisa — "Cumprir" continua manual. E16, step 3.7.1 | #189 |
 | 2026-12-02 | Editor de jogo: aviso quando os golos registados (golos + auto-golos, por equipa) não batem com o resultado escrito — B6, step 3.5.1. Só avisa, não impede guardar (faltas de comparência não têm eventos) | #188 |
 | 2026-11-09 | Classificação (desktop): the summary under the table drops `Total de Equipas` and the round count for season records — games played, goals, goals per game, home-win share, best attack and defence, biggest win, and the current runs (wins, unbeaten, winless, losses). Computed from the matches the page already loads; compact cards instead of the three large ones | #183 |

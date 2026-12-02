@@ -82,7 +82,6 @@ const EditMatchDialog = ({
   const [newEvent, setNewEvent] = useState({
     player_id: "",
     event_type: "",
-    minute: "",
   });
   const [goalCount, setGoalCount] = useState(1);
   const [addingEvent, setAddingEvent] = useState(false);
@@ -248,7 +247,6 @@ const EditMatchDialog = ({
             match_id: matchDetails.id,
             player_id: newEvent.player_id,
             event_type: newEvent.event_type,
-            minute: count === 1 ? newEvent.minute || null : null,
           }))
         )
         .select("id, match_id, player_id, event_type, minute");
@@ -268,7 +266,7 @@ const EditMatchDialog = ({
         ...matchEvents,
         ...insertedEvents.map((event) => ({ ...event, players: playerData })),
       ]);
-      setNewEvent({ player_id: "", event_type: "", minute: "" });
+      setNewEvent({ player_id: "", event_type: "" });
       setGoalCount(1);
       setError(null);
     } catch (err) {
@@ -807,34 +805,7 @@ const EditMatchDialog = ({
                   </Grid>
                 )}
 
-                <Grid item xs={4} sm={3}>
-                  <TextField
-                    fullWidth
-                    label="Min"
-                    type="number"
-                    disabled={newEvent.event_type === GOAL_EVENT && goalCount > 1}
-                    helperText={
-                      newEvent.event_type === GOAL_EVENT && goalCount > 1
-                        ? MATCH_EDITOR.GOAL_COUNT_NO_MINUTE
-                        : undefined
-                    }
-                    value={
-                      newEvent.event_type === GOAL_EVENT && goalCount > 1
-                        ? ""
-                        : newEvent.minute
-                    }
-                    onChange={(e) =>
-                      setNewEvent({ ...newEvent, minute: e.target.value })
-                    }
-                    inputProps={{ min: 0, max: 120 }}
-                    placeholder="90"
-                    sx={{
-                      "& .MuiOutlinedInput-root": { borderRadius: "12px" },
-                    }}
-                  />
-                </Grid>
-
-                <Grid item xs={8} sm={9}>
+                <Grid item xs={12}>
                   <Button
                     fullWidth
                     variant="contained"

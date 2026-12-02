@@ -7,7 +7,6 @@ export const MATCH_EDITOR = {
   GOAL_COUNT_LABEL: "Quantos golos deste jogador",
   GOAL_COUNT_LESS: "Menos um golo",
   GOAL_COUNT_MORE: "Mais um golo",
-  GOAL_COUNT_NO_MINUTE: "Sem minuto",
   ADD_GOALS: (count) => `Adicionar ${count} golos`,
 };
 
