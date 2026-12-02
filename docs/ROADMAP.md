@@ -27,12 +27,10 @@ Doc map: [`README.md`](README.md) · backlog: [`backlog.md`](backlog.md) · refe
 
 1. **Backup routine setup** — someone runs `npx supabase link --project-ref dmsocybvdzdzafpemybt` once; then first `supabase/schema.sql` (git) + data dump (private folder). Replaces the staging project (see Decisions). — *owner: Claudio*
 2. **Saturday match entry**: make the weekly ficha → result → events → suspensions loop shorter (details: [`reference/data-entry.md`](reference/data-entry.md) E13–E17, [`backlog.md`](backlog.md) B6). One PR each, in this order. Suspensions and castigos stay manual (Q10). — *owner: Claudio*
-   1. B6: warning when the goal events don't match the score (step 3.5.1)
-   2. E16: "por cumprir" warning on active suspensions whose games have been played (step 3.7.1)
-   3. E14: several goals for one player in one click (step 3.5.1)
-   4. E17: "Motivo" / description templates for suspensions and castigos (step 3.7.1)
-   5. E13: events listed per team, Casa left / Fora right (step 3.5.1)
-   6. E15: upload the ficha to Supabase Storage and show it in the editor (steps 2.3.1 + 3.5.1). DB change (bucket + policies): backup first.
+   1. E14: several goals for one player in one click (step 3.5.1)
+   2. E17: "Motivo" / description templates for suspensions and castigos (step 3.7.1)
+   3. E13: events listed per team, Casa left / Fora right (step 3.5.1)
+   4. E15: upload the ficha to Supabase Storage and show it in the editor (steps 2.3.1 + 3.5.1). DB change (bucket + policies): backup first.
    - *Parked:* E12, suspension suggestions after saving events. Revisit once E16/E17 are in use.
 3. **Phase 0 leftovers — queries**: match page loads every player of every season (B4); one suspensions query per calendar page instead of per card (P7 + N7). Step 0.2.5. *(B5 closed in #154.)*
 4. **Server layout + metadata** (N2 → step 1.3.2 brought forward): page titles and WhatsApp link previews. Needs Q5 (OG image).
@@ -84,6 +82,7 @@ Step IDs are used in branch names (`<type>/<step>-<desc>`). Item IDs (B1, M3…)
 
 | Date | What | PR / ref |
 |---|---|---|
+| 2026-12-02 | Disciplina (admin): cada suspensão ativa mostra "x/y jogos" (jogos da equipa com resultado, qualquer competição, depois da data da suspensão) e "Por cumprir" quando já estão todos jogados; aviso no topo da página com essas suspensões, que abre a equipa no separador Suspensões. Só avisa — "Cumprir" continua manual. E16, step 3.7.1 | #189 |
 | 2026-12-02 | Editor de jogo: aviso quando os golos registados (golos + auto-golos, por equipa) não batem com o resultado escrito — B6, step 3.5.1. Só avisa, não impede guardar (faltas de comparência não têm eventos) | #188 |
 | 2026-11-09 | Classificação (desktop): the summary under the table drops `Total de Equipas` and the round count for season records — games played, goals, goals per game, home-win share, best attack and defence, biggest win, and the current runs (wins, unbeaten, winless, losses). Computed from the matches the page already loads; compact cards instead of the three large ones | #183 |
 | 2026-11-09 | Disciplina: the management modal can now edit and delete existing suspensions and punishments (before it could only create, mark a suspension served and delete a punishment); deletions ask in a proper dialog instead of `window.confirm`. Still admin-only in the UI and behind the `admin_write` RLS policy | #182 |

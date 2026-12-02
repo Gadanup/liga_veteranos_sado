@@ -10,7 +10,10 @@ import { theme } from "../../../styles/theme.js";
 import DisciplineHeader from "../../../components/features/liga/disciplina/DisciplineHeader";
 import DisciplineCard from "../../../components/features/liga/disciplina/DisciplineCard";
 import EnhancedDisciplineModal from "../../../components/features/liga/disciplina/EnhancedDisciplineModal";
+import { SuspensionsToServeBanner } from "../../../components/features/liga/disciplina/SuspensionsToServeBanner";
 import { useDisciplineData } from "../../../hooks/liga/disciplina/useDisciplineData";
+import { useSuspensionsToServe } from "../../../hooks/liga/disciplina/useSuspensionsToServe";
+import { useIsAdmin } from "../../../hooks/admin/useIsAdmin";
 
 const Discipline = () => {
   const [seasons, setSeasons] = useState([]);
@@ -18,10 +21,17 @@ const Discipline = () => {
   const [open, setOpen] = useState(false);
   const [currentTeamId, setCurrentTeamId] = useState(null);
   const [punishmentEvents, setPunishmentEvents] = useState([]);
+  const [initialModalTab, setInitialModalTab] = useState(0);
   const router = useRouter();
   const isMobile = useMediaQuery((t) => t.breakpoints.down("md"));
 
   const { disciplineData, loading, refetch } = useDisciplineData(selectedSeason);
+  const { isAdmin } = useIsAdmin();
+  const {
+    progressById: suspensionProgress,
+    dueSuspensions,
+    refetch: refetchSuspensionsToServe,
+  } = useSuspensionsToServe(selectedSeason, isAdmin);
 
   // Fetch seasons
   useEffect(() => {
@@ -67,7 +77,8 @@ const Discipline = () => {
     }
   };
 
-  const handleRowClick = async (teamId) => {
+  const handleRowClick = async (teamId, tab = 0) => {
+    setInitialModalTab(tab);
     setCurrentTeamId(teamId);
     await fetchPunishmentEvents(teamId);
     setOpen(true);
@@ -84,7 +95,11 @@ const Discipline = () => {
   // URL, so an admin working on a past season was thrown back to the present
   // on every punishment.
   const handleDataUpdate = async () => {
-    await Promise.all([fetchPunishmentEvents(currentTeamId), refetch()]);
+    await Promise.all([
+      fetchPunishmentEvents(currentTeamId),
+      refetch(),
+      refetchSuspensionsToServe(),
+    ]);
   };
 
   if (loading && seasons.length === 0) {
@@ -120,6 +135,9 @@ const Discipline = () => {
   const currentTeam = disciplineData.find(
     (team) => team.team_id === currentTeamId
   );
+  const teamNames = Object.fromEntries(
+    disciplineData.map((team) => [team.team_id, team.teams?.short_name])
+  );
 
   return (
     <Box sx={{ minHeight: "100vh", paddingY: 3 }}>
@@ -131,6 +149,14 @@ const Discipline = () => {
           onSeasonChange={setSelectedSeason}
           isMobile={isMobile}
         />
+
+        {isAdmin && (
+          <SuspensionsToServeBanner
+            dueSuspensions={dueSuspensions}
+            teamNames={teamNames}
+            onOpenTeam={(teamId) => handleRowClick(teamId, 1)}
+          />
+        )}
 
         {/* Content */}
         {loading ? (
@@ -214,6 +240,8 @@ const Discipline = () => {
         isMobile={isMobile}
         selectedSeason={selectedSeason}
         onDataUpdate={handleDataUpdate}
+        initialTab={initialModalTab}
+        suspensionProgress={suspensionProgress}
       />
     </Box>
   );

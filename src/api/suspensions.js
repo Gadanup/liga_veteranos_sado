@@ -41,3 +41,37 @@ export const groupSuspensionsByTeam = (suspensions) => {
 
   return byTeam;
 };
+
+/**
+ * Active suspensions of a season with what is needed to tell whether they
+ * have been served: the date, the number of games and the player's current
+ * team, which is the team whose games he sits out.
+ */
+export const fetchActiveSuspensionsToServe = async (seasonId) => {
+  const { data, error } = await supabase
+    .from("suspensions")
+    .select(
+      "id, player_id, suspension_date, matches_suspended, players!inner (name, team_id)"
+    )
+    .eq("active", true)
+    .eq("season", seasonId);
+
+  if (error) throw error;
+  return data ?? [];
+};
+
+/**
+ * Matches with a result played after a date. A postponed match has no result
+ * yet, so it is left out on purpose: it does not count towards a suspension.
+ */
+export const fetchPlayedMatchesSince = async (fromDate) => {
+  const { data, error } = await supabase
+    .from("matches")
+    .select("id, match_date, home_team_id, away_team_id")
+    .gt("match_date", fromDate)
+    .not("home_goals", "is", null)
+    .not("away_goals", "is", null);
+
+  if (error) throw error;
+  return data ?? [];
+};
