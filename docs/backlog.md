@@ -714,6 +714,18 @@ This is **correct fail-fast behaviour, not a bug** — no code change proposed. 
 
 ---
 
+#### `[B21]` Suspensões não passam de uma época para a outra
+
+`🟡 Médio` `BD` `M` `Risco médio` · step **2.5.1** · ✅ Verified 2026-12-02
+
+**Problem.** Regulamento 2026/27, Disciplina art. 11: "Castigos transitam de uma época para a outra." The site can't express that: `fetchActiveSuspensions` filters `.eq("season", seasonId)` (`src/api/suspensions.js`), and every season creates a **new `players` row** for the same person, unlinked, so last season's suspension points at a player id that no longer plays.
+
+**Today's workaround.** At the start of a season, re-create the unserved suspensions by hand on the new player rows. The `new-season` skill should list them.
+
+**Fix.** Needs a stable person id across seasons (`[E7]`/`[E9]` in `reference/data-entry.md`). Until then, have the new-season SQL copy active suspensions to the new player rows (matched by name + team).
+
+---
+
 ### ⚪ Low / later
 
 Carried from `docs/archive/02_IMPROVEMENTS.md`, not re-verified in this pass. They belong on the board but not in the next three phases.
@@ -761,6 +773,34 @@ Each of these blocks at least one card. `[Q1]`–`[Q3]` and `[Q6]` need Ricardo 
 | `[Q7]` | "Allow new users to sign up" está desligado no Supabase Auth? Step 0.1.2 está ticado mas convém reconfirmar. | — |
 | `[Q8]` | Correr os Supabase Advisors (Security + Performance) e colar o resultado. | `[N11]` |
 | `[Q9]` | Correr o Lighthouse mobile no Preview URL **depois** do `[N1]`. | `[N9]` |
+| `[Q10]` | Aplicar `docs/db/06_discipline_rules.sql` (25 pts por jogo de castigo calculados a partir de `suspensions`, falta de comparência 200 → 50, duplo amarelo = vermelho, Supertaça nos jogos) ou manter os "Jogo Castigo" lançados à mão? Ver o card `[Q10]` abaixo. | `[E12]` |
+
+#### `[Q10]` Disciplina: aplicar a proposta 06 ou continuar com castigos à mão?
+
+Added 2026-12-02 · for Claudio + Ricardo to decide.
+
+**Why now.** Every suspension is entered **twice** today: a row in `suspensions` and a "Jogo Castigo" row in `team_punishments` (type 9, 25 pts × games). `[E12]` will create suspensions in one click, and it needs to know whether to write the second row too.
+
+**What `docs/db/06_discipline_rules.sql` does** (written by Ricardo 2026-10-02, **not applied**, checked live 2026-12-02):
+
+| Part | Change | Risk |
+|---|---|---|
+| 1 | `punishment_types` id 3 "Falta Comparência": **200 → 50** points (Regulamento 2026/27 table p. 16 says 50; used once, in 2024, which is not recalculated) | Low, one row, can go before the backup |
+| 2 | Discipline calculated from the data: 25 pts per suspension game read from `suspensions` (exclusions > 5 games left out), double yellow counts as a red, Supertaça counts in `matches_played`, only the current season recalculated (`seasons.discipline_locked`). Deletes the current season's manual "Jogo Castigo" rows so they don't count twice | Medium-high: **backup first** |
+| 3 | `players.excluded` for players banned from the tournament, instead of 20/30/100-game suspensions | Low in the DB, needs UI work |
+
+**Measured 2026-12-02 for season 2026:** 11 manual "Jogo Castigo" rows = **18 games**; 14 suspensions = **18 games**, so the suspension points come out the same. The table still changes: 4 double yellows become reds (+20 each) and the Supertaça adds 1 game to 2 teams.
+
+**Script review 2026-12-02: must be fixed before running.**
+1. **Blocker:** `seasons.discipline_locked` is used 5 times but never created (no `alter table seasons add column`), and nothing sets it `true` for 2024/2025. Part 2 would fail at its last `select` and roll back. Adding the column alone is not enough: 2024 and 2025 must be locked, or the board's "don't rewrite the past" decision is lost.
+2. Nothing stops an admin from still adding a "Jogo Castigo" (type 9) by hand after Part 2, which would count 25 pts twice. Hide type 9 in the punishment picker in the same release.
+3. The 11 deleted "Jogo Castigo" rows are also what the Disciplina page lists as the reason for those points. After Part 2 the points stay but the line explaining them disappears, unless the page also lists suspensions.
+4. Stale comments: "Esperado HOJE: DELETE 0" (now 11) and the rollback's "152 linhas"; regulation references are to 2025/26 (e.g. average is now art. 10).
+
+**The options**
+
+- **A: apply 06 (recommended).** One entry per suspension from now on. `[E12]` writes only the suspension. Also fixes double yellows (currently 0 points) and the Supertaça denominator. Needs: the backup (ROADMAP → NEXT 1), the four fixes above, then Part 1 → Part 2.
+- **B: keep it manual.** `[E12]`'s button writes both rows together (suspension + "Jogo Castigo", same number of games, undone together if one fails). Part 1 (200 → 50) should still be applied.
 
 ---
 
