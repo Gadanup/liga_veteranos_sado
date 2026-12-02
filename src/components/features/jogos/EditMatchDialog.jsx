@@ -34,6 +34,7 @@ import {
   SportsSoccer,
   Shield,
   Add,
+  Remove,
   Delete,
 } from "@mui/icons-material";
 import dayjs from "dayjs";
@@ -46,6 +47,9 @@ import {
   scoreMismatchesEvents,
 } from "../../../utils/matchGoals";
 import { MATCH_EDITOR } from "../../../constants/const";
+
+const GOAL_EVENT = 1;
+const MAX_GOALS_AT_ONCE = 9;
 
 /**
  * EditMatchDialog Component
@@ -78,8 +82,9 @@ const EditMatchDialog = ({
   const [newEvent, setNewEvent] = useState({
     player_id: "",
     event_type: "",
-    minute: "",
   });
+  const [goalCount, setGoalCount] = useState(1);
+  const [addingEvent, setAddingEvent] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(false);
@@ -109,6 +114,7 @@ const EditMatchDialog = ({
   useEffect(() => {
     if (matchDetails && open) {
       setError(null); // Clear any previous errors
+      setGoalCount(1);
       loadData();
     }
   }, [matchDetails, open]);
@@ -228,18 +234,22 @@ const EditMatchDialog = ({
       return;
     }
 
+    const count = newEvent.event_type === GOAL_EVENT ? goalCount : 1;
+
+    setAddingEvent(true);
     try {
-      // First insert the event
-      const { data: insertedEvent, error: insertError } = await supabase
+      // One insert for all the goals: Postgres saves every row or none, so a
+      // failure can never leave the player with only some of them.
+      const { data: insertedEvents, error: insertError } = await supabase
         .from("match_events")
-        .insert({
-          match_id: matchDetails.id,
-          player_id: newEvent.player_id,
-          event_type: newEvent.event_type,
-          minute: newEvent.minute || null,
-        })
-        .select("id, match_id, player_id, event_type, minute")
-        .single();
+        .insert(
+          Array.from({ length: count }, () => ({
+            match_id: matchDetails.id,
+            player_id: newEvent.player_id,
+            event_type: newEvent.event_type,
+          }))
+        )
+        .select("id, match_id, player_id, event_type, minute");
 
       if (insertError) throw insertError;
 
@@ -252,18 +262,18 @@ const EditMatchDialog = ({
 
       if (playerError) throw playerError;
 
-      // Combine the data
-      const eventWithPlayer = {
-        ...insertedEvent,
-        players: playerData,
-      };
-
-      setMatchEvents([...matchEvents, eventWithPlayer]);
-      setNewEvent({ player_id: "", event_type: "", minute: "" });
+      setMatchEvents([
+        ...matchEvents,
+        ...insertedEvents.map((event) => ({ ...event, players: playerData })),
+      ]);
+      setNewEvent({ player_id: "", event_type: "" });
+      setGoalCount(1);
       setError(null);
     } catch (err) {
       console.error("Error adding event:", err);
       setError(err.message || "Erro ao adicionar evento");
+    } finally {
+      setAddingEvent(false);
     }
   };
 
@@ -747,29 +757,61 @@ const EditMatchDialog = ({
                   </Box>
                 </Grid>
 
-                <Grid item xs={4} sm={3}>
-                  <TextField
-                    fullWidth
-                    label="Min"
-                    type="number"
-                    value={newEvent.minute}
-                    onChange={(e) =>
-                      setNewEvent({ ...newEvent, minute: e.target.value })
-                    }
-                    inputProps={{ min: 0, max: 120 }}
-                    placeholder="90"
-                    sx={{
-                      "& .MuiOutlinedInput-root": { borderRadius: "12px" },
-                    }}
-                  />
-                </Grid>
+                {newEvent.event_type === GOAL_EVENT && (
+                  <Grid item xs={12}>
+                    <Typography
+                      variant="caption"
+                      color={theme.colors.text.secondary}
+                      sx={{ display: "block", mb: 1 }}
+                    >
+                      {MATCH_EDITOR.GOAL_COUNT_LABEL}
+                    </Typography>
+                    <Box display="flex" alignItems="center" gap={1}>
+                      <IconButton
+                        onClick={() => setGoalCount((n) => Math.max(1, n - 1))}
+                        disabled={goalCount <= 1}
+                        aria-label={MATCH_EDITOR.GOAL_COUNT_LESS}
+                        sx={{
+                          width: 44,
+                          height: 44,
+                          border: `1px solid ${theme.colors.border.primary}`,
+                        }}
+                      >
+                        <Remove />
+                      </IconButton>
+                      <Typography
+                        variant="h6"
+                        fontWeight="bold"
+                        sx={{ minWidth: 32, textAlign: "center" }}
+                        aria-live="polite"
+                      >
+                        {goalCount}
+                      </Typography>
+                      <IconButton
+                        onClick={() =>
+                          setGoalCount((n) => Math.min(MAX_GOALS_AT_ONCE, n + 1))
+                        }
+                        disabled={goalCount >= MAX_GOALS_AT_ONCE}
+                        aria-label={MATCH_EDITOR.GOAL_COUNT_MORE}
+                        sx={{
+                          width: 44,
+                          height: 44,
+                          border: `1px solid ${theme.colors.border.primary}`,
+                        }}
+                      >
+                        <Add />
+                      </IconButton>
+                    </Box>
+                  </Grid>
+                )}
 
-                <Grid item xs={8} sm={9}>
+                <Grid item xs={12}>
                   <Button
                     fullWidth
                     variant="contained"
                     startIcon={<Add />}
                     onClick={handleAddEvent}
+                    disabled={addingEvent}
                     sx={{
                       height: "100%",
                       minHeight: 56,
@@ -780,7 +822,9 @@ const EditMatchDialog = ({
                       "&:hover": { backgroundColor: theme.colors.primary[700] },
                     }}
                   >
-                    Adicionar Evento
+                    {newEvent.event_type === GOAL_EVENT && goalCount > 1
+                      ? MATCH_EDITOR.ADD_GOALS(goalCount)
+                      : "Adicionar Evento"}
                   </Button>
                 </Grid>
               </Grid>

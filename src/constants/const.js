@@ -4,6 +4,10 @@ export const MATCH_EDITOR = {
     `${teamName}: ${eventGoals} ${eventGoals === 1 ? "golo registado" : "golos registados"}, resultado ${scoreGoals}`,
   SCORE_MISMATCH_HINT:
     "Pode guardar na mesma (ex.: falta de comparência). Confirme os eventos com a ficha de jogo.",
+  GOAL_COUNT_LABEL: "Quantos golos deste jogador",
+  GOAL_COUNT_LESS: "Menos um golo",
+  GOAL_COUNT_MORE: "Mais um golo",
+  ADD_GOALS: (count) => `Adicionar ${count} golos`,
 };
 
 export const SUSPENSIONS_TO_SERVE = {
