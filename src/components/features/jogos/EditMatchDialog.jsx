@@ -11,6 +11,7 @@ import {
   Grid,
   IconButton,
   Alert,
+  AlertTitle,
   Tabs,
   Tab,
   Avatar,
@@ -40,6 +41,11 @@ import { supabase } from "../../../lib/supabase";
 import { theme } from "../../../styles/theme.js";
 import CardIcon from "./CardIcon";
 import { formatMatchTime } from "../../../utils/matchTime";
+import {
+  countGoalsFromEvents,
+  scoreMismatchesEvents,
+} from "../../../utils/matchGoals";
+import { MATCH_EDITOR } from "../../../constants/const";
 
 /**
  * EditMatchDialog Component
@@ -377,6 +383,12 @@ const EditMatchDialog = ({
     ? getPlayerTeam(newEvent.player_id)
     : null;
 
+  const eventGoals = countGoalsFromEvents(matchEvents, getPlayerTeam);
+  const showScoreMismatch = scoreMismatchesEvents(
+    { home: formData.home_goals, away: formData.away_goals },
+    eventGoals
+  );
+
   return (
     <Dialog
       open={open}
@@ -465,6 +477,29 @@ const EditMatchDialog = ({
             {isSupercup && "Supertaça"}
           </Typography>
         </Box>
+
+        {showScoreMismatch && (
+          <Alert severity="warning" sx={{ mb: 3, borderRadius: "12px" }}>
+            <AlertTitle>{MATCH_EDITOR.SCORE_MISMATCH_TITLE}</AlertTitle>
+            <Typography variant="body2">
+              {MATCH_EDITOR.SCORE_MISMATCH_LINE(
+                matchDetails.home_team.short_name,
+                eventGoals.home,
+                formData.home_goals
+              )}
+            </Typography>
+            <Typography variant="body2">
+              {MATCH_EDITOR.SCORE_MISMATCH_LINE(
+                matchDetails.away_team.short_name,
+                eventGoals.away,
+                formData.away_goals
+              )}
+            </Typography>
+            <Typography variant="caption" sx={{ display: "block", mt: 1 }}>
+              {MATCH_EDITOR.SCORE_MISMATCH_HINT}
+            </Typography>
+          </Alert>
+        )}
 
         {/* Tab 0: Match Result */}
         {activeTab === 0 && (
