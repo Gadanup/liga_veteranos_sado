@@ -41,3 +41,37 @@ export const scoreMismatchesEvents = (score, eventGoals) => {
     Number(score.away) !== eventGoals.away
   );
 };
+
+// Order of the groups inside a team's column: what the ficha lists first.
+const GROUP_ORDER = [GOAL, OWN_GOAL, 2, 5, 3];
+
+/**
+ * One entry per player and event type, so four goals by the same player read
+ * as one line "× 4". `ids` keeps every event, oldest first, so a single one
+ * can still be deleted.
+ *
+ * @param {Array} events - match events with { id, player_id, event_type, players }
+ * @returns {Array<{ key: string, player: Object, eventType: number, ids: number[] }>}
+ */
+export const groupEventsByPlayer = (events) => {
+  const groups = new Map();
+
+  for (const event of events ?? []) {
+    const key = `${event.player_id}-${event.event_type}`;
+    if (!groups.has(key)) {
+      groups.set(key, {
+        key,
+        player: event.players,
+        eventType: event.event_type,
+        ids: [],
+      });
+    }
+    groups.get(key).ids.push(event.id);
+  }
+
+  return [...groups.values()].sort(
+    (a, b) =>
+      GROUP_ORDER.indexOf(a.eventType) - GROUP_ORDER.indexOf(b.eventType) ||
+      (a.player?.name ?? "").localeCompare(b.player?.name ?? "")
+  );
+};

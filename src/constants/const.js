@@ -8,6 +8,13 @@ export const MATCH_EDITOR = {
   GOAL_COUNT_LESS: "Menos um golo",
   GOAL_COUNT_MORE: "Mais um golo",
   ADD_GOALS: (count) => `Adicionar ${count} golos`,
+  TEAM_GOALS: (eventGoals) =>
+    `${eventGoals} ${eventGoals === 1 ? "golo" : "golos"}`,
+  TEAM_GOALS_VS_SCORE: (eventGoals, scoreGoals) =>
+    `${eventGoals} de ${scoreGoals} golos`,
+  NO_TEAM_EVENTS: "Sem eventos",
+  REMOVE_ONE: (label, name) => `Remover um ${label} de ${name}`,
+  OWN_GOAL_TAG: "p.b.",
 };
 
 export const SUSPENSIONS_TO_SERVE = {
